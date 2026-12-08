@@ -1,0 +1,20 @@
+const express = require('express'); 
+const db = require('./db/database');
+
+const app = express();             
+const port = 3000;       
+
+
+app.get('/merhaba', (req,res) => {        
+    res.send('Merhaba Kerem');
+}); 
+
+app.use(express.static('public'));
+
+app.get('/fk-test', (req, res) => {
+    res.json(db.pragma('foreign_keys'));
+});
+
+app.listen(port, () => {           
+    console.log(`Example app listening on port ${port}`); 
+});

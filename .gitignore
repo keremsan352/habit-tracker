@@ -1,0 +1,5 @@
+# Notlar ve dokümanlar (kararlar.md, sema.md) GitHub'a gitmez
+docs/
+
+# macOS'un klasör ayarlarını tuttuğu gizli dosya
+.DS_Store
