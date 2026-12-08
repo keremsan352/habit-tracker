@@ -2,6 +2,7 @@ const path = require('path');
 const Database = require('better-sqlite3');
 const fs = require('fs');
 
+fs.mkdirSync(path.join(__dirname, '..', 'data'), { recursive: true });
 const db = new Database(path.join(__dirname, '..', 'data', 'habits.db'));
 
 db.pragma('foreign_keys = ON');
