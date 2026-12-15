@@ -2,6 +2,7 @@ const express = require('express');
 const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 const db = require('../db/database');
+const getToday = require('../utils/date');
 
 // yeni alışkanlık ekleme
 router.post('/', requireAuth, (req, res) => {
@@ -53,6 +54,7 @@ router.post('/', requireAuth, (req, res) => {
     return res.status(201).json({id: habitId, name: name, weekdays: weekdays});
 });
 
+// alışkanlıkları listeleme, arşivlenenler gelmez
 router.get('/', requireAuth, (req, res) => {
     const userId = req.session.userId;
 
@@ -63,6 +65,7 @@ router.get('/', requireAuth, (req, res) => {
     return res.status(200).json(habits);
 });
 
+// alışkanlık arşivleme, satır silinmez
 router.patch('/:id/archive', requireAuth, (req, res) => {
     const userId = req.session.userId;
     const habitId = req.params.id;
@@ -71,11 +74,65 @@ router.patch('/:id/archive', requireAuth, (req, res) => {
         .prepare('UPDATE habits SET archived_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND archived_at IS NULL')
         .run(habitId, userId);
 
+    // hiçbir satır değişmediyse alışkanlık yok ya da başkasının
     if (result.changes === 0) {
         return res.status(404).json({ error: 'Alışkanlık bulunamadı.' });
     }
 
     return res.status(200).json({ message: 'Alışkanlık arşivlendi.' });
+});
+
+// alışkanlığı yapıldı olarak işaretleme
+router.post('/:id/logs', requireAuth, (req, res) => {
+    const userId = req.session.userId;
+    const habitId = req.params.id;
+    const amount = req.body.amount;
+
+    // tarih gelmezse bugün sayılır
+    const log_date = req.body.log_date || getToday();
+
+    // logs tablosunda kullanıcı bilgisi yok, sahibi habits tablosundan bakılır
+    const habit = db.prepare('SELECT id, type FROM habits WHERE id = ? AND user_id = ? AND archived_at IS NULL').get(habitId, userId);
+
+    if(!habit){
+        return res.status(404).json({ error: 'Alışkanlık bulunamadı.' });
+    }
+    
+    if(log_date > getToday()){
+        return res.status(400).json({ error: 'Gelecek bir tarihe alışkanlık eklenemez.' });
+    }
+
+    if (habit.type === 'numeric' && !amount){
+        return res.status(400).json({ error: 'Sayısal tipte bir alışkanlığa miktar girilmeli.' });
+    }
+    
+    // o gün zaten işaretliyse yeni satır eklenmez, miktar güncellenir
+    const result = db.prepare('INSERT INTO logs (habit_id, log_date, amount) VALUES (?, ?, ?) ON CONFLICT (habit_id, log_date) DO UPDATE SET amount = excluded.amount').run(habitId, log_date, amount);
+
+    return res.status(201).json({habitId: habitId, log_date: log_date, amount: amount});
+});
+
+// işareti geri alma
+router.delete('/:id/logs/:date', requireAuth, (req, res) => {
+    const userId = req.session.userId;
+    const habitId = req.params.id;
+    const log_date = req.params.date;
+
+    // alışkanlık bu kullanıcının mı
+    const habit = db.prepare('SELECT id FROM habits WHERE id = ? AND user_id = ? AND archived_at IS NULL').get(habitId, userId);
+
+    if (!habit) {
+        return res.status(404).json({ error: 'Alışkanlık bulunamadı.' });
+    }
+
+    const result = db.prepare('DELETE FROM logs WHERE habit_id = ? AND log_date = ?').run(habitId, log_date);
+
+    // silinecek satır yoksa o gün zaten işaretli değil
+    if (result.changes === 0) {
+        return res.status(404).json({ error: 'Kayıt bulunamadı.' });
+    }
+
+    return res.status(200).json({ message: 'İşaret kaldırıldı.' });
 });
 
 module.exports = router;
