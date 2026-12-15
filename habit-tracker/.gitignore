@@ -1,8 +1,3 @@
-# npm'in indirdiği paketler (npm install ile geri gelir)
 node_modules/
-
-# SQLite veritabanı dosyası (sunucu açılınca schema.sql ile oluşur)
 data/
-
-# macOS'un klasör ayarlarını tuttuğu gizli dosya
 .DS_Store
