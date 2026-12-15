@@ -1,10 +1,16 @@
 const express = require('express'); 
 const db = require('./db/database');
+const session = require('express-session');
 
 const app = express();             
 const port = process.env.PORT || 3000;
 
 app.use(express.json());
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'gelistirme-anahtarı',
+    resave: false,
+    saveUninitialized: false
+}));
 app.use('/api/auth', require('./routes/auth'));
 
 app.get('/merhaba', (req,res) => {        

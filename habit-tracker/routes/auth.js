@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../db/database');
+const userId = require('../middleware/requireAuth');
 
 
 router.post('/register', (req, res) => {
@@ -49,9 +50,21 @@ router.post('/login', (req, res) => {
         return res.status(401).json({ error: 'E-posta veya şifre hatalı' });
     }
 
+    req.session.userId = user.id;
     return res.status(200).json({ id: user.id, display_name: user.display_name, email: email});
 });
 
+router.get('/me', userId, (req, res) => {
+    const userId = req.session.userId;
+
+    return res.status(200).json({ id: userId });
+});
+
+router.post('/logout', (req, res) => {
+    req.session.destroy(() => {
+        res.status(200).json({ message: 'Çıkış yapıldı.' });
+    });
+});
 
 
 module.exports = router;
