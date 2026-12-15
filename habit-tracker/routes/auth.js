@@ -30,6 +30,28 @@ router.post('/register', (req, res) => {
     return res.status(201).json({ id: result.lastInsertRowid, display_name: display_name, email: email});
 });
 
+router.post('/login', (req, res) => {
+    const password = req.body.password;
+    let email = req.body.email;
+
+    if(!password || !email){
+        return res.status(400).json({ error: 'Şifre ve email eksik olamaz'});
+    }
+    email = email.toLowerCase();
+
+    const user = db.prepare('SELECT id, email, display_name, password_hash FROM users WHERE email = ?').get(email);
+    if (!user) {
+        return res.status(401).json({ error: 'E-posta veya şifre hatalı' });
+    }
+    
+    const isCorrect = bcrypt.compareSync(password, user.password_hash);
+    if (!isCorrect) {
+        return res.status(401).json({ error: 'E-posta veya şifre hatalı' });
+    }
+
+    return res.status(200).json({ id: user.id, display_name: user.display_name, email: email});
+});
+
 
 
 module.exports = router;
