@@ -2,7 +2,6 @@ const express = require('express');
 const requireAuth = require('../middleware/requireAuth');
 const router = express.Router();
 const db = require('../db/database');
-const e = require('express');
 
 // yeni alışkanlık ekleme
 router.post('/', requireAuth, (req, res) => {
@@ -52,6 +51,31 @@ router.post('/', requireAuth, (req, res) => {
     // yukarıda sadece tanımlandı, burada çalışır
     const habitId = createHabit();
     return res.status(201).json({id: habitId, name: name, weekdays: weekdays});
+});
+
+router.get('/', requireAuth, (req, res) => {
+    const userId = req.session.userId;
+
+    const habits = db
+        .prepare('SELECT id, name, description, icon, type, target, start_date, end_date, is_favorite FROM habits WHERE user_id = ? AND archived_at IS NULL ORDER BY created_at')
+        .all(userId);
+    
+    return res.status(200).json(habits);
+});
+
+router.patch('/:id/archive', requireAuth, (req, res) => {
+    const userId = req.session.userId;
+    const habitId = req.params.id;
+
+    const result = db
+        .prepare('UPDATE habits SET archived_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ? AND archived_at IS NULL')
+        .run(habitId, userId);
+
+    if (result.changes === 0) {
+        return res.status(404).json({ error: 'Alışkanlık bulunamadı.' });
+    }
+
+    return res.status(200).json({ message: 'Alışkanlık arşivlendi.' });
 });
 
 module.exports = router;
